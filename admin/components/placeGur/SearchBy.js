@@ -1214,27 +1214,20 @@ const SearchBy = ({ onClick }) => {
                                     : "Retry Courier"}
                                 </button>
                               )}
-                              {((row.status === "pending" &&
-                                user?.staff_role === "Sales Executive") ||
-                                user?.staff_role === "HR" ||
-                                user?.staff_role === "Sales Manager" ||
-                                user?.staff_role === "Admin") && (
-                                <Link
-                                  href={`/place-gur/edit-order/id=${row.id}`}
-                                >
-                                  <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white">
-                                    <FiEdit size={13} /> Edit
-                                  </span>
-                                </Link>
-                              )}
-                              {user.staff_role === "HR" && (
-                                <span
-                                  onClick={() => stickerStatus(row)}
-                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white"
-                                >
-                                  <FiPrinter size={13} /> Sticker
+
+                              <Link href={`/place-gur/edit-order/id=${row.id}`}>
+                                <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white">
+                                  <FiEdit size={13} /> Edit
                                 </span>
-                              )}
+                              </Link>
+
+                              <span
+                                onClick={() => stickerStatus(row)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white"
+                              >
+                                <FiPrinter size={13} /> Sticker
+                              </span>
+
                               <Link href={`/place-gur/id=${row.id}`}>
                                 <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] font-semibold text-blue-700 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white">
                                   <HiOutlineDocumentDownload size={14} />{" "}
