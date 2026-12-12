@@ -24,9 +24,36 @@ function generateBulkPrintStickers(invoiceArray) {
     const n = Number(v || 0);
     return `${n.toFixed(2)}`;
   }
+  function formatCreatedAt(value) {
+    if (!value) return "N/A";
+
+    let date;
+
+    // Unix timestamp (seconds or milliseconds)
+    if (typeof value === "number" || /^\d{10,13}$/.test(String(value))) {
+      const timestamp = Number(value);
+
+      date = new Date(timestamp < 1000000000000 ? timestamp * 1000 : timestamp);
+    } else {
+      date = new Date(value);
+    }
+
+    if (isNaN(date.getTime())) return String(value);
+
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Dhaka",
+    }).format(date);
+  }
   const single = invoiceArray[0]?.items || [];
-  const itemTitle = ((single.length === 1) &&
-      (single[0].product_id === "1107" ||
+  const itemTitle =
+    (single.length === 1 &&
+    (single[0].product_id === "1107" ||
       single[0].product_id === "1108" ||
       single[0].product_id === "1109" ||
       single[0].product_id === "1110" ||
@@ -34,9 +61,12 @@ function generateBulkPrintStickers(invoiceArray) {
       single[0].product_id === "1112" ||
       single[0].product_id === "50004" ||
       single[0].product_id === "1113")
-        ? (single[0].quantity > 1 ? "Double Combo" : single[0]?.title) : (single.some(
-      (item) => String(item.product_id) === "2001"
-    ) ? "Ghee" : "Others" )) || "N/A"
+      ? single[0].quantity > 1
+        ? "Double Combo"
+        : single[0]?.title
+      : single.some((item) => String(item.product_id) === "2001")
+        ? "Ghee"
+        : "Others") || "N/A";
 
   function addBatchPage(doc, count, title = itemTitle) {
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -72,6 +102,7 @@ function generateBulkPrintStickers(invoiceArray) {
 
   invoiceArray.forEach((item, index) => {
     const pageWidth = doc.internal.pageSize.getWidth();
+    const createdAt = formatCreatedAt(item?.created_at);
 
     // ✅ Center the barcode
     // let image = `${barCodeImageLink}`;
@@ -81,7 +112,7 @@ function generateBulkPrintStickers(invoiceArray) {
     const barcodeX = (pageWidth - barcodeWidth) / 2; // center horizontally
     doc.addImage(img, barcodeX, 26, barcodeWidth, barcodeHeight);
 
-    const startY = 110;
+    const startY = 120;
     const stopY = 185;
     const rowHeight = 5; // approx per row
     const headerHeight = 5;
@@ -160,13 +191,17 @@ function generateBulkPrintStickers(invoiceArray) {
 
     doc.setFontSize(22).text(`Created by TS.Devware.`, 105, 285);
     doc.setFontSize(26);
-    doc.text(`Name`, 22, 81);
-    doc.text(`Phone`, 22, 91);
-    doc.text(`${item?.customer?.name}`, 65, 81);
-    doc.text(`${item?.customer?.phone}`, 65, 91);
-    doc.text(`${index < 10 ? 0 : ""}${index + 1}`, 10, 283); // Title
-    doc.text(`:`, 60, 81);
-    doc.text(`:`, 60, 91);
+    doc.text("Name", 22, 81);
+    doc.text("Phone", 22, 91);
+    doc.text("Date", 22, 101);
+
+    doc.text(`${item?.customer?.name || ""}`, 65, 81);
+    doc.text(`${item?.customer?.phone || ""}`, 65, 91);
+    doc.text(`${createdAt}`, 65, 101);
+
+    doc.text(":", 60, 81);
+    doc.text(":", 60, 91);
+    doc.text(":", 60, 101);
 
     const centerText = (text, y, fontSize = 36) => {
       doc.setFontSize(fontSize);
@@ -177,7 +212,7 @@ function generateBulkPrintStickers(invoiceArray) {
     centerText(
       `${item?.fulfillment?.courier}(#${item?.fulfillment?.consignment_id})`,
       61,
-      30
+      30,
     );
     centerText(`Hotline: +88 ${hotline}`, 259, 26);
     centerText(`Address: ${address}`, 267, 26);
@@ -189,7 +224,7 @@ function generateBulkPrintStickers(invoiceArray) {
     doc.setFontSize(34).text("Receiver:", 15, 72);
     doc.setFontSize(34).text(`${item?.orderID}`, 120, 72);
     doc.setFontSize(34).text("Sender:", 15, 238);
-    doc.setFontSize(34).text("Items:", 15, 105);
+    doc.setFontSize(34).text("Items:", 15, 115);
 
     // Top brand title (can also be centered if you prefer)
     centerText(`${title}`, 20, 55);
