@@ -280,7 +280,7 @@ const SearchGurOrder = ({ onClick }) => {
   useEffect(() => {
     const privileged = ["Admin", "HR", "CEO"].includes(user?.staff_role);
     setLimits(privileged);
-    setLimit(privileged ? 100 : 30);
+    setLimit(privileged ? 500 : 30);
   }, [user]);
 
   // ✅ Firebase real-time listener
@@ -694,7 +694,7 @@ const SearchGurOrder = ({ onClick }) => {
               >
                 <option value="courier">Courier</option>
                 <option value="pathao">Pathao</option>
-                <option value="khejur bari pathao">Khejur Bari Pathao</option>
+                <option value="pathao khejur bari">Pathao Khejur Bari</option>
                 <option value="steadfast">Steadfast</option>
               </select>
             </div>

@@ -46,7 +46,7 @@ const CURRENCY = [{ name: "BDT", id: "BDT" }];
 
 const COURIER = [
   { name: "Pathao", id: "Pathao", store: 344188 },
-  { name: "Pathao Khejur Bari", id: "khejurBariPathao", store: 533191 },
+  { name: "Pathao Khejur Bari", id: "Pathao Khejur Bari", store: 533191 },
   { name: "SteadFast", id: "SteadFast" },
 ];
 

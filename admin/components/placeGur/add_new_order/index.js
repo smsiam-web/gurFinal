@@ -257,7 +257,7 @@ const AddOrder = ({ onClick }) => {
               }
 
               fulfillmentPatch = {
-                courier: "Pathao",
+                courier: "Pathao Khejur Bari",
                 status: "fulfilled",
                 consignment_id:
                   result?.data?.consignment_id ??

@@ -534,7 +534,7 @@ const AllOrder = () => {
       const fulfillmentPatch = {
         ...item.fulfillment,
         status: "fulfilled",
-        courier: "Pathao",
+        courier: "Pathao Khejur Bari",
 
         consignment_id:
           result?.data?.consignment_id ??
@@ -1333,13 +1333,7 @@ const AllOrder = () => {
                             item?.fulfillment?.consignment_id) ||
                           item?.fulfillment?.courier !== "Pathao" ? (
                             <Link
-                              href={
-                                item?.fulfillment?.courier === "Pathao" ||
-                                item?.fulfillment?.courier ===
-                                  "khejurBariPathao"
-                                  ? `https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`
-                                  : `https://steadfast.com.bd/user/consignment/${item?.fulfillment?.consignment_id}`
-                              }
+                              href={`https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
@@ -1361,17 +1355,13 @@ const AllOrder = () => {
                         </td>
                       ) : (
                         <td className="px-4 py-4">
-                          {(item?.fulfillment?.courier === "khejurBariPathao" &&
+                          {(item?.fulfillment?.courier ===
+                            "Pathao Khejur Bari" &&
                             item?.fulfillment?.consignment_id) ||
-                          item?.fulfillment?.courier !== "khejurBariPathao" ? (
+                          item?.fulfillment?.courier !==
+                            "Pathao Khejur Bari" ? (
                             <Link
-                              href={
-                                item?.fulfillment?.courier === "Pathao" ||
-                                item?.fulfillment?.courier ===
-                                  "Khejur Bari Pathao"
-                                  ? `https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`
-                                  : `https://steadfast.com.bd/user/consignment/${item?.fulfillment?.consignment_id}`
-                              }
+                             href={`https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
