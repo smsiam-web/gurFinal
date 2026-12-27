@@ -22,7 +22,7 @@ import { HiOutlineDocumentDownload } from "react-icons/hi";
 import { FiEdit, FiPhone, FiUser, FiMapPin } from "react-icons/fi";
 import { AiOutlinePrinter } from "react-icons/ai";
 import { FaPrint } from "react-icons/fa";
-import { RiDeleteBinLine } from "react-icons/ri";
+import { RiDeleteBin6Line, RiDeleteBinLine } from "react-icons/ri";
 import { IoIosSend } from "react-icons/io";
 import { MdOutlineLocalShipping, MdOutlineShoppingBag } from "react-icons/md";
 import { TbRefresh, TbTruckDelivery } from "react-icons/tb";
@@ -254,7 +254,7 @@ const AllOrder = () => {
     }
 
     const selectedOrdersForStatus = orders.filter((item) =>
-      selectedOrderIds.includes(item.id)
+      selectedOrderIds.includes(item.id),
     );
 
     if (!selectedOrdersForStatus.length) return;
@@ -266,7 +266,9 @@ const AllOrder = () => {
     try {
       // Sequential writes keep the bulk operation controlled and reportable.
       for (const selectedOrder of selectedOrdersForStatus) {
-        const success = await updateStatus(selectedOrder, newStatus, { silent: true });
+        const success = await updateStatus(selectedOrder, newStatus, {
+          silent: true,
+        });
         if (success) successCount += 1;
         else failedCount += 1;
       }
@@ -487,7 +489,91 @@ const AllOrder = () => {
         autoClose: 6000,
       });
     }
-    setCloading(false)
+    setCloading(false);
+  };
+  const retryKhejurBariCourier = async (item) => {
+    setCloading(true);
+    const orderID = item.orderID || item.id;
+    const list = item?.items
+      .map(
+        (item, index) =>
+          `${index + 1}. ${item.title} (Qty: ${item.quantity}, Price: ${item.line_total})`,
+      )
+      .join("\n");
+
+    try {
+      const orderPayload = {
+        store_id: 533191,
+        merchant_order_id: `${orderID}`,
+        recipient_name: `${item?.customer?.name || ""}`,
+        recipient_phone: `${item?.customer?.phone || ""}`,
+        recipient_address: `${item?.shipping_address?.street || ""}`,
+        delivery_type: 48,
+        item_type: 2,
+        special_instruction: `${item?.notes || ""}`,
+        item_quantity: 1,
+        item_weight: `${item?.totals?.qtySum || 1}`,
+        item_description: list,
+        amount_to_collect: `${item?.totals?.cod || 0}`,
+      };
+
+      const resp = await fetch("/api/pathaoAamWala/place-order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(orderPayload),
+      });
+
+      const result = await resp.json();
+
+      if (!resp.ok || result?.type === "error") {
+        throw new Error(result?.message || "Pathao order failed");
+      }
+
+      const fulfillmentPatch = {
+        ...item.fulfillment,
+        status: "fulfilled",
+        courier: "Pathao",
+
+        consignment_id:
+          result?.data?.consignment_id ??
+          result?.data?.data?.consignment_id ??
+          null,
+
+        tracking_code:
+          result?.data?.tracking_code ??
+          result?.data?.data?.tracking_code ??
+          null,
+
+        pathao_raw: result?.data,
+      };
+
+      await db.collection("ordersGur").doc(item.id).update({
+        fulfillment: fulfillmentPatch,
+      });
+
+      notifications.show({
+        title: "Pathao Success",
+        message: `Order sent successfully${
+          fulfillmentPatch.consignment_id
+            ? ` · CN: ${fulfillmentPatch.consignment_id}`
+            : ""
+        }`,
+        color: "green",
+        autoClose: 6000,
+      });
+    } catch (error) {
+      console.error("Courier create failed:", error);
+
+      notifications.show({
+        title: "Courier Create Failed",
+        message: error.message || "Please try again later.",
+        color: "orange",
+        autoClose: 6000,
+      });
+    }
+    setCloading(false);
   };
 
   // --------------------------------------------------
@@ -495,13 +581,13 @@ const AllOrder = () => {
   // --------------------------------------------------
 
   const selectedOrders = orders.filter((item) =>
-    selectedOrderIds.includes(item.id)
+    selectedOrderIds.includes(item.id),
   );
 
   const eligibleBulkOrders = selectedOrders.filter(
     (item) =>
       String(item?.fulfillment?.status || "").toLowerCase() === "unfulfilled" &&
-      bulkResults[item.id]?.status !== "success"
+      bulkResults[item.id]?.status !== "success",
   );
 
   // Result priority in the courier modal:
@@ -514,7 +600,7 @@ const AllOrder = () => {
       const result = bulkResults[item.id];
       const resultStatus = result?.status;
       const fulfillmentStatus = String(
-        item?.fulfillment?.status || ""
+        item?.fulfillment?.status || "",
       ).toLowerCase();
 
       if (resultStatus === "error") return 0;
@@ -533,15 +619,15 @@ const AllOrder = () => {
   });
 
   const bulkSuccessCount = Object.values(bulkResults).filter(
-    (result) => result?.status === "success"
+    (result) => result?.status === "success",
   ).length;
   const bulkFailedCount = Object.values(bulkResults).filter(
-    (result) => result?.status === "error"
+    (result) => result?.status === "error",
   ).length;
   const bulkSkippedCount = selectedOrders.filter((item) => {
     const resultStatus = bulkResults[item.id]?.status;
     const fulfillmentStatus = String(
-      item?.fulfillment?.status || ""
+      item?.fulfillment?.status || "",
     ).toLowerCase();
 
     return (
@@ -556,7 +642,7 @@ const AllOrder = () => {
     setSelectedOrderIds((current) =>
       current.includes(orderId)
         ? current.filter((id) => id !== orderId)
-        : [...current, orderId]
+        : [...current, orderId],
     );
   };
 
@@ -571,7 +657,7 @@ const AllOrder = () => {
     setSelectedOrderIds((current) =>
       allCurrentPageSelected
         ? current.filter((id) => !currentPageIds.includes(id))
-        : [...new Set([...current, ...currentPageIds])]
+        : [...new Set([...current, ...currentPageIds])],
     );
   };
 
@@ -601,7 +687,7 @@ const AllOrder = () => {
     const itemDescription = (item?.items || [])
       .map(
         (product, index) =>
-          `${index + 1}. ${product.title} (Qty: ${product.quantity}, Price: ${product.line_total})`
+          `${index + 1}. ${product.title} (Qty: ${product.quantity}, Price: ${product.line_total})`,
       )
       .join("\\n");
 
@@ -644,13 +730,9 @@ const AllOrder = () => {
       status: "fulfilled",
       courier: "Pathao",
       consignment_id:
-        responseData?.consignment_id ??
-        nestedData?.consignment_id ??
-        null,
+        responseData?.consignment_id ?? nestedData?.consignment_id ?? null,
       tracking_code:
-        responseData?.tracking_code ??
-        nestedData?.tracking_code ??
-        null,
+        responseData?.tracking_code ?? nestedData?.tracking_code ?? null,
       pathao_raw: responseData,
     };
 
@@ -665,18 +747,19 @@ const AllOrder = () => {
   const startBulkPathao = async () => {
     // Re-check status at start so stale table data cannot send an ineligible order.
     const currentSelected = orders.filter((item) =>
-      selectedOrderIds.includes(item.id)
+      selectedOrderIds.includes(item.id),
     );
     const eligible = currentSelected.filter(
       (item) =>
-        String(item?.fulfillment?.status || "").toLowerCase() === "unfulfilled" &&
-        bulkResults[item.id]?.status !== "success"
+        String(item?.fulfillment?.status || "").toLowerCase() ===
+          "unfulfilled" && bulkResults[item.id]?.status !== "success",
     );
 
     if (!eligible.length) {
       notifications.show({
         title: "No eligible orders",
-        message: "Only orders with fulfillment status 'unfulfilled' can be sent.",
+        message:
+          "Only orders with fulfillment status 'unfulfilled' can be sent.",
         color: "orange",
       });
       return;
@@ -781,7 +864,9 @@ const AllOrder = () => {
             }));
           } catch (error) {
             const errorMessage = error?.message || "Courier submission failed";
-            const wasSkipped = errorMessage.toLowerCase().startsWith("skipped:");
+            const wasSkipped = errorMessage
+              .toLowerCase()
+              .startsWith("skipped:");
 
             setBulkResults((prev) => ({
               ...prev,
@@ -831,17 +916,14 @@ const AllOrder = () => {
 
   const totalPages = Math.max(1, Math.ceil(orders.length / pageSize));
 
-  const paginatedOrders = orders.slice(
-    (page - 1) * pageSize,
-    page * pageSize
-  );
+  const paginatedOrders = orders.slice((page - 1) * pageSize, page * pageSize);
 
   const currentPageOrderIds = paginatedOrders.map((item) => item.id);
   const allCurrentPageSelected =
     currentPageOrderIds.length > 0 &&
     currentPageOrderIds.every((id) => selectedOrderIds.includes(id));
   const someCurrentPageSelected = currentPageOrderIds.some((id) =>
-    selectedOrderIds.includes(id)
+    selectedOrderIds.includes(id),
   );
 
   const handlePageSizeChange = (event) => {
@@ -873,8 +955,8 @@ const AllOrder = () => {
     (item) => item.status?.toLowerCase() === "shipped",
   ).length;
 
-  const deliveredOrders = orders.filter(
-    (item) => item.status?.toLowerCase() === "delivered",
+  const cancelledOrders = orders.filter(
+    (item) => item.status?.toLowerCase() === "cancelled",
   ).length;
 
   // --------------------------------------------------
@@ -937,10 +1019,10 @@ const AllOrder = () => {
             color: "teal",
           },
           {
-            title: "Delivered",
-            value: deliveredOrders,
-            icon: TbTruckDelivery,
-            color: "green",
+            title: "Cancelled",
+            value: cancelledOrders,
+            icon: RiDeleteBin6Line,
+            color: "red",
           },
         ].map((card) => {
           const colors = {
@@ -948,7 +1030,7 @@ const AllOrder = () => {
             amber: "bg-amber-50 text-amber-600",
             indigo: "bg-indigo-50 text-indigo-600",
             teal: "bg-teal-50 text-teal-600",
-            green: "bg-green-50 text-green-600",
+            red: "bg-red-50 text-red-600",
           };
 
           return (
@@ -983,7 +1065,7 @@ const AllOrder = () => {
       <section className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         {/* TABLE HEADER */}
 
-           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gradient-to-r from-white via-blue-50/40 to-indigo-50/40 px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gradient-to-r from-white via-blue-50/40 to-indigo-50/40 px-4 py-4 sm:px-5">
           <div>
             <h3 className="text-base font-bold text-gray-800">
               All Order Records
@@ -1026,7 +1108,9 @@ const AllOrder = () => {
                     <span className="h-1 w-1 rounded-full bg-slate-300" />
                     <Select
                       key={`bulk-status-${selectedOrderIds.length}`}
-                      placeholder={bulkStatusLoading ? "Updating..." : "Choose status"}
+                      placeholder={
+                        bulkStatusLoading ? "Updating..." : "Choose status"
+                      }
                       defaultValue={null}
                       onChange={(value) => {
                         if (value) onStatusChanged({ target: { value } });
@@ -1102,7 +1186,10 @@ const AllOrder = () => {
                 {bulkLoading ? (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                 ) : (
-                  <IoIosSend size={17} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <IoIosSend
+                    size={17}
+                    className="transition-transform duration-200 group-hover:translate-x-0.5"
+                  />
                 )}
                 <span>
                   {bulkLoading ? "Preparing orders..." : "Send to Pathao"}
@@ -1240,36 +1327,71 @@ const AllOrder = () => {
                       </td>
 
                       {/* CONSIGNMENT */}
-
-                      <td className="px-4 py-4">
-                        {(item?.fulfillment?.courier === "Pathao" &&
-                          item?.fulfillment?.consignment_id) ||
-                        item?.fulfillment?.courier !== "Pathao" ? (
-                          <Link
-                            href={
-                              item?.fulfillment?.courier === "Pathao"
-                                ? `https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`
-                                : `https://steadfast.com.bd/user/consignment/${item?.fulfillment?.consignment_id}`
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <span className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline">
-                              {item?.fulfillment?.consignment_id || "—"}
-                            </span>
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={cloading}
-                            onClick={() => retryCourier(item)}
-                            className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                          >
-                            <IoIosSend size={15} />
-                            Resend
-                          </button>
-                        )}
-                      </td>
+                      {item?.fulfillment?.courier === "Pathao" ? (
+                        <td className="px-4 py-4">
+                          {(item?.fulfillment?.courier === "Pathao" &&
+                            item?.fulfillment?.consignment_id) ||
+                          item?.fulfillment?.courier !== "Pathao" ? (
+                            <Link
+                              href={
+                                item?.fulfillment?.courier === "Pathao" ||
+                                item?.fulfillment?.courier ===
+                                  "khejurBariPathao"
+                                  ? `https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`
+                                  : `https://steadfast.com.bd/user/consignment/${item?.fulfillment?.consignment_id}`
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline">
+                                {item?.fulfillment?.consignment_id || "—"}
+                              </span>
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={cloading}
+                              onClick={() => retryCourier(item)}
+                              className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                            >
+                              <IoIosSend size={15} />
+                              Resend
+                            </button>
+                          )}
+                        </td>
+                      ) : (
+                        <td className="px-4 py-4">
+                          {(item?.fulfillment?.courier === "khejurBariPathao" &&
+                            item?.fulfillment?.consignment_id) ||
+                          item?.fulfillment?.courier !== "khejurBariPathao" ? (
+                            <Link
+                              href={
+                                item?.fulfillment?.courier === "Pathao" ||
+                                item?.fulfillment?.courier ===
+                                  "Khejur Bari Pathao"
+                                  ? `https://merchant.pathao.com/courier/orders/${item?.fulfillment?.consignment_id}`
+                                  : `https://steadfast.com.bd/user/consignment/${item?.fulfillment?.consignment_id}`
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline">
+                                {item?.fulfillment?.consignment_id || "—"}
+                              </span>
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={cloading}
+                              onClick={() => retryKhejurBariCourier(item)}
+                              className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                            >
+                              <IoIosSend size={15} />
+                              Resend
+                            </button>
+                          )}
+                        </td>
+                      )}
 
                       {/* CUSTOMER */}
 
@@ -1620,13 +1742,13 @@ const AllOrder = () => {
                   const result = bulkResults[item.id];
                   const isEligible =
                     String(item?.fulfillment?.status || "").toLowerCase() ===
-                    "unfulfilled" && result?.status !== "success";
+                      "unfulfilled" && result?.status !== "success";
                   const displayFulfillmentStatus =
                     result?.status === "sending"
                       ? "Sending to Pathao..."
                       : result?.status === "success"
-                      ? "fulfilled"
-                      : item?.fulfillment?.status || "Missing";
+                        ? "fulfilled"
+                        : item?.fulfillment?.status || "Missing";
 
                   return (
                     <tr key={item.id}>
@@ -1746,10 +1868,16 @@ const AllOrder = () => {
                 Courier request summary
               </p>
               <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
-                <span className="text-green-700">Successful: {bulkSuccessCount}</span>
-                <span className="text-amber-700">Skipped: {bulkSkippedCount}</span>
+                <span className="text-green-700">
+                  Successful: {bulkSuccessCount}
+                </span>
+                <span className="text-amber-700">
+                  Skipped: {bulkSkippedCount}
+                </span>
                 <span className="text-red-600">Failed: {bulkFailedCount}</span>
-                <span className="text-gray-600">Attempted: {bulkProgress.completed}</span>
+                <span className="text-gray-600">
+                  Attempted: {bulkProgress.completed}
+                </span>
               </div>
             </div>
           )}

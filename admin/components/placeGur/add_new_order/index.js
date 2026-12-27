@@ -121,11 +121,13 @@ const AddOrder = ({ onClick }) => {
         const courierSel = String(
           normalized?.fulfillment?.courier || "Pathao",
         ).toLowerCase();
+        console.log(courierSel)
 
         let fulfillmentPatch = { courier: normalized?.fulfillment?.courier };
 
         try {
           switch (courierSel) {
+            
             case "steadfast": {
               const sfPayload = {
                 cod_amount: `${normalized?.totals?.cod || 0}`,
@@ -173,6 +175,61 @@ const AddOrder = ({ onClick }) => {
             case "pathao": {
               const orderPayload = {
                 store_id: 344188,
+                merchant_order_id: `${orderID}`,
+                recipient_name: `${normalized?.customer?.name || ""}`,
+                recipient_phone: `${normalized?.customer?.phone || ""}`,
+                recipient_address: `${
+                  normalized?.shipping_address?.street || ""
+                }`,
+                delivery_type: 48,
+                item_type: 2,
+                special_instruction: `${normalized?.notes || ""}`,
+                item_quantity: 1,
+                item_weight: `${normalized?.totals?.qtySum || 0}`,
+                item_description: list,
+                amount_to_collect: `${normalized?.totals?.cod || 0}`,
+              };
+
+              const resp = await fetch("/api/pathaoAamWala/place-order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(orderPayload),
+              });
+              const result = await resp.json();
+
+              if (!resp.ok || result?.type === "error") {
+                throw new Error(result?.message || "Pathao order failed");
+              }
+
+              fulfillmentPatch = {
+                courier: "Pathao",
+                status: "fulfilled",
+                consignment_id:
+                  result?.data?.consignment_id ??
+                  result?.data?.data?.consignment_id ??
+                  null,
+                tracking_code:
+                  result?.data?.tracking_code ??
+                  result?.data?.data?.tracking_code ??
+                  null,
+                pathao_raw: result?.data,
+              };
+
+              notifications.show({
+                title: "Success (Pathao)",
+                message: `Order sent to Pathao${
+                  fulfillmentPatch.consignment_id
+                    ? ` · CN: ${fulfillmentPatch.consignment_id}`
+                    : ""
+                }`,
+                color: "blue",
+                autoClose: 6000,
+              });
+              break;
+            }
+            case "khejurbaripathao": {
+              const orderPayload = {
+                store_id: 533191,
                 merchant_order_id: `${orderID}`,
                 recipient_name: `${normalized?.customer?.name || ""}`,
                 recipient_phone: `${normalized?.customer?.phone || ""}`,

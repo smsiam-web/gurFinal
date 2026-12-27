@@ -20,7 +20,7 @@ const nextConfig = {
     INVOICE_PREFIX_02: "RA0",
     INVOICE_PREFIX_03: "RAM0",
     SEARCH_PREFIX_02: "RA010",
-    SENDER_HOTLINE_02: "09611-900367",
+    SENDER_HOTLINE_02: "09611-901344",
     SENDER_ADDRESS_02: "Nawhata, Paba, Rajshahi.",
 
     STEADFAST_BASE_URL: "https://portal.packzy.com/api/v1",

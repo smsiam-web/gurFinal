@@ -80,6 +80,10 @@ const SearchGurOrder = ({ onClick }) => {
               o?.items.length === 1
             ) &&
             !(
+              norm(o?.items[0]?.product_id) === norm("1114") &&
+              o?.items.length === 1
+            ) &&
+            !(
               norm(o?.items[0]?.product_id) === norm("1113") &&
               o?.items.length === 1
             ) &&
@@ -116,6 +120,9 @@ const SearchGurOrder = ({ onClick }) => {
               o?.items.length === 1 &&
               o?.items[0].quantity > 1) ||
             (norm(o?.items[0]?.product_id) === norm("1110") &&
+              o?.items.length === 1 &&
+              o?.items[0].quantity > 1) ||
+            (norm(o?.items[0]?.product_id) === norm("1114") &&
               o?.items.length === 1 &&
               o?.items[0].quantity > 1) ||
             (norm(o?.items[0]?.product_id) === norm("1113") &&
@@ -161,7 +168,7 @@ const SearchGurOrder = ({ onClick }) => {
     setStatusFilter("all");
     setCourierFilter("all");
     setComboFilter("all");
-    setCurrentValue("RA0102");
+    setCurrentValue("RA0108");
     applyFilters();
   };
 
@@ -203,7 +210,7 @@ const SearchGurOrder = ({ onClick }) => {
   // ✅ Auto reset search modal
   useEffect(() => {
     if (!opened) {
-      setCurrentValue("RA0102");
+      setCurrentValue("RA0108");
       setFilterOrder(null);
     }
   }, [opened]);
@@ -273,7 +280,7 @@ const SearchGurOrder = ({ onClick }) => {
   useEffect(() => {
     const privileged = ["Admin", "HR", "CEO"].includes(user?.staff_role);
     setLimits(privileged);
-    setLimit(privileged ? 400 : 30);
+    setLimit(privileged ? 100 : 30);
   }, [user]);
 
   // ✅ Firebase real-time listener
@@ -387,14 +394,14 @@ const SearchGurOrder = ({ onClick }) => {
   return (
     <>
       {/* ===================== MODAL ===================== */}
-      <Modal opened={opened} onClose={close} size="xl" title="Found Data...">
+      <Modal opened={opened} onClose={close} size="xl" title="Order Details" radius="lg">
         {filterOrder && (
-          <div className="p-3">
-            <div className="flex justify-end gap-2">
+          <div className="p-2 sm:p-4 text-sm text-slate-700">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-b border-slate-100 pb-4 mb-4">
               {!filterOrder?.fulfillment?.consignment_id && (
                 <button
                   onClick={() => retryCourier(filterOrder)}
-                  className="px-3 py-2 rounded bg-emerald-600 text-white flex gap-2  hover:bg-emerald-700"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100 transition"
                 >
                   {" "}
                   <IoIosSend />
@@ -402,7 +409,7 @@ const SearchGurOrder = ({ onClick }) => {
                 </button>
               )}
               <div
-                className={`inline-block px-4 text-center ${
+                className={`inline-block text-center ${
                   user.staff_role === "HR" ||
                   user.staff_role == "Admin" ||
                   user.staff_role === "Sales Manager"
@@ -411,7 +418,7 @@ const SearchGurOrder = ({ onClick }) => {
                 }`}
               >
                 <select
-                  className="bg-black flex items-center gap-1 px-3 py-2 rounded-md cursor-pointer text-xs text-white font-medium hover:shadow-lg transition-all duration-300"
+                  className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs font-semibold text-indigo-700 outline-none focus:ring-2 focus:ring-indigo-200 cursor-pointer"
                   onChange={(e) => onStatusChanged(e, filterOrder.id)}
                 >
                   <option
@@ -448,19 +455,19 @@ const SearchGurOrder = ({ onClick }) => {
                 user?.staff_role === "Sales Manager" ||
                 user?.staff_role === "Admin") && (
                 <Link href={`/place-gur/edit-order/id=${filterOrder.id}`}>
-                  <span className="bg-black flex items-center gap-1 px-3 py-2 rounded-md cursor-pointer  text-xs text-white font-medium hover:shadow-lg transition-all duration-300">
+                  <span className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
                     <FiEdit size={14} /> Edit
                   </span>
                 </Link>
               )}
               <Link href={`/place-aam/id=${filterOrder.id}`}>
-                <span className="bg-black flex items-center gap-1 px-3 py-2 rounded-md cursor-pointer  text-xs text-white font-medium hover:shadow-lg transition-all duration-300">
+                <span className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
                   <HiOutlineDocumentDownload size={18} /> Invoice
                 </span>
               </Link>
             </div>
             <div>
-              <h1 className="text-center text-2xl font-semibold pb-1">
+              <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900 pb-2">
                 ID #{filterOrder.orderID} ({filterOrder.status})
               </h1>
               {/* <div className="hidden">
@@ -469,7 +476,7 @@ const SearchGurOrder = ({ onClick }) => {
                   onImageReady={handleImageReady}
                 />
               </div> */}
-              <h1 className="text-center text-2xl font-semibold border-b pb-3">
+              <h1 className="text-center text-sm font-semibold text-indigo-700 border-b border-slate-200 pb-4 break-all">
                 {filterOrder?.fulfillment?.courier} #
                 <Link
                   href={`${
@@ -487,13 +494,13 @@ const SearchGurOrder = ({ onClick }) => {
               </h1>
             </div>
 
-            <div className="pt-3 flex justify-between w-full">
-              <div className="w-7/12">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 w-full">
+              <div className="min-w-0 break-words">
                 <h2 className="text-lg font-semibold">
                   {filterOrder?.customer.name}
                 </h2>
                 <h2>Address: {filterOrder?.shipping_address.street}</h2>
-                <div className="flex text-center items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2>Contact: {filterOrder?.customer.phone}</h2>
                   <Link
                     className="bg-blue-400 inline-block  items-center px-2 py-1 rounded-md cursor-pointer hover:bg-blue-500 text-sm text-white font-medium hover:shadow-lg transition-all duration-300"
@@ -506,7 +513,7 @@ const SearchGurOrder = ({ onClick }) => {
                   {`[Note: ${filterOrder?.meta?.notes || "N/A"}]`}
                 </h2>
               </div>
-              <div className="w-4/12 text-end">
+              <div className="min-w-0 space-y-1 text-xs text-slate-500 sm:text-right break-words">
                 <h3>{formatDates(filterOrder?.created_at)}</h3>
                 <h3>Order type: {filterOrder?.meta?.source || "N/A"}</h3>
                 <h3>Received by: {filterOrder?.created_user || "N/A"}</h3>
@@ -518,36 +525,36 @@ const SearchGurOrder = ({ onClick }) => {
                 <h3>Qty: {filterOrder.quantity || 0}</h3>
               </div>
             </div>
-            <h1 className="text-2xl">Order:</h1>
-            <div className="border-t my-2">
+            <h1 className="mt-5 text-base font-bold text-slate-800">Order:</h1>
+            <div className="my-3 overflow-hidden rounded-xl border border-slate-200">
               {filterOrder &&
                 filterOrder.items.map((item, i) => (
                   <div key={i}>
-                    <div className="flex justify-between py-1 md:py-1 border-b">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-b border-slate-100 px-3 py-3 last:border-b-0">
                       <div>
                         <h2
-                          className="text-sm sm:text-xl text-title font-mono"
+                          className="text-xs sm:text-sm font-medium text-slate-700 break-words tabular-nums"
                           id={`item_0${++i}`}
                         >
                           {item?.title}
                         </h2>
                       </div>
-                      <div className="flex justify-between w-7/12">
+                      <div className="grid grid-cols-3 gap-2 text-right min-w-0">
                         <span
-                          className="text-sm sm:text-xl text-title font-mono"
+                          className="text-xs sm:text-sm font-medium text-slate-700 break-words tabular-nums"
                           id={`item_0${i}_quantity`}
                         >
                           {item?.quantity}
                           {item?.unit}
                         </span>
                         <span
-                          className="text-sm sm:text-xl text-title font-mono"
+                          className="text-xs sm:text-sm font-medium text-slate-700 break-words tabular-nums"
                           id={`item_0${i}_price`}
                         >
                           {item?.price}
                         </span>
                         <span
-                          className="text-sm sm:text-xl text-title font-mono"
+                          className="text-xs sm:text-sm font-medium text-slate-700 break-words tabular-nums"
                           id={`item_0${i}_total_price`}
                         >
                           {item?.line_total}/-
@@ -557,8 +564,8 @@ const SearchGurOrder = ({ onClick }) => {
                   </div>
                 ))}
             </div>
-            <div className="flex justify-between mb-10 gap-5">
-              <div className=" ">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 break-words">
                 <h2 className="text-slate-600 ">
                   [Note: {filterOrder?.notes || "N/A"}]
                 </h2>
@@ -574,8 +581,8 @@ const SearchGurOrder = ({ onClick }) => {
                   </h2>
                 </div>
               </div>
-              <div className="text-sm flex ">
-                <div className="text-sm sm:text-xl text-title font-semibold">
+              <div className="flex justify-between gap-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 text-sm">
+                <div className="text-xs sm:text-sm font-semibold text-slate-700 leading-7">
                   <h2>Sub-Total</h2>
                   <h2>Delivery</h2>
                   <h2>Discount</h2>
@@ -583,7 +590,7 @@ const SearchGurOrder = ({ onClick }) => {
                   <h2>Payment</h2>
                   <h2>COD</h2>
                 </div>
-                <div className="text-sm sm:text-xl text-title font-semibold px-4">
+                <div className="text-xs sm:text-sm text-slate-400 leading-7">
                   <h2>:</h2>
                   <h2>:</h2>
                   <h2>:</h2>
@@ -591,7 +598,7 @@ const SearchGurOrder = ({ onClick }) => {
                   <h2>:</h2>
                   <h2>:</h2>
                 </div>
-                <div className="text-sm sm:text-xl text-title font-semibold text-right">
+                <div className="text-xs sm:text-sm font-bold text-slate-900 text-right leading-7 tabular-nums">
                   <h2>{filterOrder?.totals?.items}/-</h2>
                   <h2>{filterOrder?.totals?.shipping}/-</h2>
                   <h2>-{filterOrder?.totals?.discount}/-</h2>
@@ -601,7 +608,7 @@ const SearchGurOrder = ({ onClick }) => {
                 </div>
               </div>
             </div>
-            <div className="flex gap-4 justify-end">
+            <div className="flex flex-wrap gap-2 justify-end border-t border-slate-100 pt-4">
               {user.staff_role === "HR" && (
                 <Tooltip label="Sticker" color="green" withArrow>
                   <button
@@ -631,14 +638,18 @@ const SearchGurOrder = ({ onClick }) => {
       </Modal>
 
       {/* ===================== FILTER BAR ===================== */}
-      <div className="min-w-0 rounded-lg overflow-hidden bg-gray-50 shadow-xs mb-5">
-        <div className="p-4">
-          <div className="py-3 grid gap-4 lg:gap-6 md:flex xl:flex">
+      <div className="min-w-0 w-full rounded-2xl border border-slate-200 bg-white shadow-sm mb-5">
+        <div className="p-4 sm:p-5">
+          <div className="mb-4 border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-800">Order Search &amp; Filters</h2>
+            <p className="mt-1 text-xs text-slate-500">Find orders and refine your results</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-7 items-end">
             {/* Search */}
-            <div className="flex-grow">
-              <div className="flex gap-2">
+            <div className="min-w-0 sm:col-span-2 xl:col-span-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <input
-                  className="block w-full px-3 py-1 text-sm focus:outline-neutral-200 leading-5 rounded-md  border-gray-200 h-14 bg-gray-100 border-transparent focus:bg-white"
+                  className="block min-w-0 w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 outline-none transition focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                   type="text"
                   value={currentValue}
                   onChange={(e) => handleChange(e)}
@@ -647,16 +658,17 @@ const SearchGurOrder = ({ onClick }) => {
                 <Button
                   onClick={() => search()}
                   title="Search"
-                  className="bg-blue-400 hover:bg-blue-500 hover:shadow-lg transition-all duration-300 text-white w-full h-14"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-11 shrink-0 px-3 transition shadow-sm"
                   icon=<IoSearchSharp size={24} />
                 />
               </div>
             </div>
 
             {/* Status */}
-            <div className="flex-grow">
+            <div className="min-w-0">
               <select
-                className="block w-full px-2 py-1 text-sm rounded-md border h-14 bg-gray-100"
+                className="block w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 cursor-pointer"
+                aria-label="Status"
                 onChange={statusChange}
                 value={statusFilter === "all" ? "status" : statusFilter}
                 disabled={!canFilter}
@@ -672,25 +684,26 @@ const SearchGurOrder = ({ onClick }) => {
             </div>
 
             {/* Courier */}
-            <div className="flex-grow">
+            <div className="min-w-0">
               <select
-                className="block w-full px-2 py-1 text-sm rounded-md border h-14 bg-gray-100"
+                className="block w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 cursor-pointer"
+                aria-label="Courier"
                 onChange={courierChange}
                 value={courierFilter === "all" ? "courier" : courierFilter}
                 disabled={!canFilter}
               >
                 <option value="courier">Courier</option>
                 <option value="pathao">Pathao</option>
+                <option value="khejur bari pathao">Khejur Bari Pathao</option>
                 <option value="steadfast">Steadfast</option>
               </select>
             </div>
 
             {/* ✅ Category — now dynamic */}
-            <div className="flex-grow">
+            <div className="min-w-0">
               <select
-                className="block w-full px-2 py-1 text-sm focus:outline-none rounded-md form-select 
-             focus:border-gray-200 border-gray-200 focus:shadow-none leading-5 
-             border h-14 bg-gray-100 border-transparent focus:bg-gray-50"
+                className="block w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 cursor-pointer"
+                aria-label="Category"
                 onChange={categoryChange}
                 value={categoryFilter === "all" ? "category" : categoryFilter}
                 disabled={!canFilter}
@@ -705,14 +718,16 @@ const SearchGurOrder = ({ onClick }) => {
             </div>
 
             {/* Courier */}
-            <div className="flex-grow">
+            <div className="min-w-0">
               <select
-                className="block w-full px-2 py-1 text-sm rounded-md border h-14 bg-gray-100"
+                className="block w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 cursor-pointer"
+                aria-label="Combo"
                 onChange={comboChange}
                 value={comboFilter === "all" ? "combo" : comboFilter}
                 disabled={!canFilter}
               >
                 <option value="combo">Combo</option>
+                <option value="1113">6items x 3kg</option>
                 <option value="50004">Liquid x 3kg</option>
                 <option value="1113">5items x 3kg</option>
                 <option value="1112">5kg Combo</option>
@@ -727,26 +742,26 @@ const SearchGurOrder = ({ onClick }) => {
               </select>
             </div>
 
-            <div className="flex-grow">
+            <div className="min-w-0">
               <Button
                 onClick={() => resetFilters()}
                 title="Reset"
-                className="bg-gray-400 hover:bg-gray-500 hover:shadow-lg transition-all duration-300 text-white w-full h-14"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl w-full h-11 transition"
                 // icon=<IoPrintOutline size={24} />
               />
             </div>
           </div>
           {bulkOrder.length > 0 && (
             <>
-              <h1 className="text-center">
+              <h1 className="mt-4 text-sm text-slate-500 text-center">
                 Selected Orders:{" "}
                 <span className="font-bold">{bulkOrder.length}</span>
               </h1>
 
               {["Admin", "HR"].includes(user?.staff_role) && (
-                <div className="flex justify-center gap-3">
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                   <input
-                    className="inline-block px-3 py-1 text-sm focus:outline-neutral-200 leading-5 rounded-md text-center border-blue-600 h-14 bg-gray-100 border-transparent focus:bg-white"
+                    className="w-28 h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-100"
                     type="text"
                     value={range}
                     onChange={(e) => handleLimit(e)}
@@ -755,7 +770,7 @@ const SearchGurOrder = ({ onClick }) => {
                   <Button
                     onClick={() => limitExtend()}
                     title="Set Limit"
-                    className="bg-blue-400 hover:bg-blue-500 hover:shadow-lg transition-all duration-300 text-white inline-block h-14"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-11 px-4 transition"
                     icon=<IoSearchSharp size={24} />
                   />
                 </div>

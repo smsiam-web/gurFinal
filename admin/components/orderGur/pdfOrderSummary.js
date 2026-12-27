@@ -88,7 +88,7 @@ export default function generateThermalSummary(orders) {
   doc.text(`${DEFAULT_FILENAME}`, 40, y, { align: "center" });
 
   doc.autoPrint();
-    const fileName = `Order Summery(${orders.length})_${DEFAULT_FILENAME}.pdf`;
+    const fileName = `Order Summary(${orders.length}) ${DEFAULT_FILENAME}.pdf`;
 
   // Make a Blob + URL
   const blob = doc.output("blob");

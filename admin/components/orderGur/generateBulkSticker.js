@@ -72,6 +72,7 @@ function generateBulkPrintStickers(invoiceArray) {
         single[0].product_id === "1110" ||
         single[0].product_id === "1111" ||
         single[0].product_id === "1112" ||
+        single[0].product_id === "1113" ||
         single[0].product_id === "50004" ||
         single[0].product_id === "1113")
       ? (single[0].quantity > 1
@@ -121,7 +122,7 @@ function generateBulkPrintStickers(invoiceArray) {
       item?.fulfillment?.consignment_id
     );
 
-    const barcodeWidth = 150;
+    const barcodeWidth = 200;
     const barcodeHeight = 25;
     const barcodeX = (pageWidth - barcodeWidth) / 2;
 
@@ -272,7 +273,7 @@ function generateBulkPrintStickers(invoiceArray) {
 
     // Invoice Index - unchanged
     doc.text(
-      `${index < 10 ? 0 : ""}${index + 1}`,
+      `${index < 9 ? 0 : ""}${index + 1}`,
       10,
       283
     );
@@ -376,7 +377,7 @@ function generateBulkPrintStickers(invoiceArray) {
   doc.autoPrint();
 
   const fileName =
-    `bulk_sticker(${invoiceArray.length})_${DEFAULT_FILENAME}.pdf`;
+    `${itemTitle}(${invoiceArray.length}) ${DEFAULT_FILENAME}.pdf`;
 
   // Generate PDF Blob
   const blob = doc.output("blob");

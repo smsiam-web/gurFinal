@@ -1,28 +1,13 @@
 import React, { useEffect, useState } from "react";
-
 import PriceOverview from "./PriceOverview";
-import OrderOverview from "./OrderOverview";
-import Percentage from "./Percentage";
-import LineChart from "./LineChart";
-
 import OrderSourceCounter from "./OrderSourceCounter";
 import Last7DaysOrderChart from "./Last7DaysOrderChart";
-
-import OrderTable from "../placeGur/OrderTable";
-
 import { db } from "@/app/utils/firebase";
-
 import { useSelector } from "react-redux";
 import { selectUser } from "@/app/redux/slices/authSlice";
-import StaffOrderCounter from "./StaffOrderCounter";
-import { rebuildTodayOrderSummary } from "@/lib/rebuildOrderSummary";
 
 const DashBoard = () => {
   const [counter, setCounter] = useState(null);
-
-  const [last7DaysAmountReport, setLast7DaysAmountReport] = useState([]);
-
-  const [last7DaysOrderReport, setLast7DaysOrderReport] = useState([]);
 
   const user = useSelector(selectUser);
 
