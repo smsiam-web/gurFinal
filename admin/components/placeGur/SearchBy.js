@@ -128,6 +128,52 @@ const SearchBy = ({ onClick }) => {
   const [updatingCustomerOrderIds, setUpdatingCustomerOrderIds] = useState([]);
   const [courierSendingIds, setCourierSendingIds] = useState([]);
 
+  // Subscribe only to the documents returned by the active search.
+  const liveOrderIds = JSON.stringify(customerOrders.map((row) => String(row.id)).sort());
+  useEffect(() => {
+    if (!customerSearchDone) return;
+    const ids = JSON.parse(liveOrderIds);
+    let active = true;
+    const unsubscribers = ids.map((id) => db.collection("ordersGur").doc(id).onSnapshot(
+      (snap) => {
+        if (!active) return;
+        const data = snap.data() || {};
+        const next = {
+          ...data,
+          id: snap.id,
+          orderID: data.orderID || snap.id,
+          created_at: data.created_at || data.createdAt || null,
+          items: Array.isArray(data.items) ? data.items : [],
+          status: data.status ?? data.orderStatus ?? data.order_status ?? "unknown",
+          missing: !snap.exists,
+        };
+        setCustomerOrders((prev) => prev.map((row) => String(row.id) === id ? next : row).sort((a, b) => {
+          const time = (value) => value?.toDate ? value.toDate().getTime() : new Date(value || 0).getTime() || 0;
+          return time(b.created_at) - time(a.created_at);
+        }));
+      },
+      (error) => {
+        if (!active) return;
+        console.error("Order snapshot failed", id, error);
+        setCustomerSearchError("রিয়েল-টাইম অর্ডার আপডেট পাওয়া যাচ্ছে না। আবার সার্চ করুন।");
+      }
+    ));
+    return () => { active = false; unsubscribers.forEach((unsubscribe) => unsubscribe()); };
+  }, [liveOrderIds, customerSearchDone]);
+
+  const modalOrderId = filterOrder?.id;
+  useEffect(() => {
+    if (!opened || !modalOrderId) return;
+    return db.collection("ordersGur").doc(modalOrderId).onSnapshot((snap) => {
+      if (!snap.exists) { setFilterOrder(null); close(); return; }
+      const data = snap.data();
+      const next = { ...data, id: snap.id, items: Array.isArray(data.items) ? data.items : [] };
+      setFilterOrder(next);
+      dispatch(updateSingleOrder([next]));
+    }, (error) => console.error("Order detail snapshot failed", error));
+  }, [opened, modalOrderId, dispatch]);
+
+  const printingIds = useRef(new Set());
   const handleCustomerPhoneChange = (value) => {
     setCustomerPhoneInput(normalizeBangladeshPhone(value));
     setCustomerSearchError("");
@@ -386,11 +432,25 @@ const SearchBy = ({ onClick }) => {
   });
 
   // Change Status from print Action and check print Status
-  const stickerStatus = async (item) => {
-    generateBulkPrintStickers([item]);
-    await updateStatus(item, "shipped");
-    toggleOpen;
-    resetFilter();
+  const stickerStatus = async (item, keepHistoryOpen = false) => {
+    if (!item?.id || item.missing || printingIds.current.has(item.id)) return;
+    printingIds.current.add(item.id);
+    try {
+      const result = await generateBulkPrintStickers([item]);
+      if (result === false) return;
+      // Re-read before updating to avoid using an outdated row status.
+      const snap = await db.collection("ordersGur").doc(item.id).get();
+      if (!snap.exists) return;
+      const latest = { ...snap.data(), id: snap.id };
+      const status = String(latest.status ?? latest.orderStatus ?? latest.order_status ?? "").toLowerCase();
+      if (["pending", "processing"].includes(status)) {
+        await updateStatus(latest, "shipped", keepHistoryOpen);
+      }
+    } catch (error) {
+      notifications.show({ title: "Sticker / Status Update Failed", message: error?.message || "Please try again.", color: "red" });
+    } finally {
+      printingIds.current.delete(item.id);
+    }
   };
 
   // Change Status from print Action and check print Status
@@ -588,7 +648,9 @@ const SearchBy = ({ onClick }) => {
         fulfillment: { ...fulfillmentPatch },
       };
 
-      await db.collection("ordersGur").doc(orderID).update(normalized);
+      await db.collection("ordersGur").doc(item.id).update(
+        Object.fromEntries(Object.entries(fulfillmentPatch).filter(([, value]) => value !== undefined).map(([key, value]) => [`fulfillment.${key}`, value]))
+      );
       setCustomerOrders((prev) =>
         prev.map((order) =>
           String(order.id) === String(item.id)
@@ -1043,7 +1105,7 @@ const SearchBy = ({ onClick }) => {
 
             {customerOrders.length > 0 ? (
               <div className="w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200">
-                <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
+                <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                     <tr>
                       <th className="whitespace-nowrap px-4 py-3 font-semibold">
@@ -1069,6 +1131,9 @@ const SearchBy = ({ onClick }) => {
                       </th>
                       <th className="whitespace-nowrap px-4 py-3 font-semibold">
                         Courier / CN
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 font-semibold">
+                        Created By
                       </th>
                       <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">
                         Actions
@@ -1196,6 +1261,9 @@ const SearchBy = ({ onClick }) => {
                               {row?.fulfillment?.consignment_id || ""}
                             </div>
                           </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-700 font-medium">
+                            {typeof row.created_user === "string" ? row.created_user || "—" : row.created_user?.name || row.created_user?.displayName || row.created_user?.email || "—"}
+                          </td>
                           <td className="whitespace-nowrap px-4 py-3">
                             <div className="flex items-center justify-center gap-1.5">
                               {!row?.fulfillment?.consignment_id && (
@@ -1222,7 +1290,7 @@ const SearchBy = ({ onClick }) => {
                               </Link>
 
                               <span
-                                onClick={() => stickerStatus(row)}
+                                onClick={() => stickerStatus(row, true)}
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white"
                               >
                                 <FiPrinter size={13} /> Sticker

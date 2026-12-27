@@ -34,12 +34,12 @@ export const menus = [
     secure: true,
   },
 
-  {
-    pathname: "/web-order",
-    Icon: AiOutlineAppstoreAdd,
-    title: "Web Order List",
-    secure: true,
-  },
+  // {
+  //   pathname: "/web-order",
+  //   Icon: AiOutlineAppstoreAdd,
+  //   title: "Web Order List",
+  //   secure: true,
+  // },
 
 
   {

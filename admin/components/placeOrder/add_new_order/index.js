@@ -6,13 +6,9 @@ import { notifications } from "@mantine/notifications";
 import { AppForm, FormBtn } from "../../shared/Form";
 import Button from "../../shared/Button";
 
-import { db, timestamp } from "@/app/utils/firebase"; // timestamp not needed; we’ll use new Date().toISOString()
+import { db } from "@/app/utils/firebase"; // timestamp not needed; we’ll use new Date().toISOString()
 import { selectUser } from "@/app/redux/slices/authSlice";
 import { selectConfig } from "@/app/redux/slices/configSlice";
-import {
-  selectSingleCustomer,
-  updateSingleCustomer,
-} from "@/app/redux/slices/singleCustomerSlice";
 import firebase from "firebase";
 import { orderValidationSchemaCOD } from "@/lib/validationSchema";
 import OrderDetailsFormUp from "../add_order/OrderDetails";

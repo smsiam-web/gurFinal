@@ -1387,7 +1387,11 @@ function CustomerOrderHistoryCard({ history, loading }) {
                               order?.fulfillment?.tracking_code ||
                               order?.fulfillment?.trackingCode}
                           </span>
-                        )}
+                          )}
+                          <span className="mt-0.5 text-xs font-medium text-gray-700">
+                            Created By: {order?.created_user}
+                          </span>
+                          
                       </div>
 
                       <OrderStatusBadge status={order.status} />
@@ -1407,6 +1411,8 @@ function CustomerOrderHistoryCard({ history, loading }) {
                     <span className="text-xs text-gray-500">
                       {formatOrderDate(order.created_at)}
                     </span>
+                  
+                    
                   </div>
 
                   {orderItems.length > 0 ? (

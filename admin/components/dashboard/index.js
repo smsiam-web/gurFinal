@@ -55,6 +55,7 @@ const DashBoard = () => {
             <Last7DaysOrderChart />
           </div>
         )}
+
       </div>
     </main>
   );
