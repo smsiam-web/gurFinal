@@ -227,7 +227,7 @@ const AddOrder = ({ onClick }) => {
               });
               break;
             }
-            case "khejurbaripathao": {
+            case "pathao khejur bari": {
               const orderPayload = {
                 store_id: 533191,
                 merchant_order_id: `${orderID}`,
