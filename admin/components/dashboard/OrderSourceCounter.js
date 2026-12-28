@@ -151,8 +151,40 @@ const mergeReports = (documents) => {
   return result;
 };
 
-// Times are stored in orderSummary/{date}.staff[staffKey].
-// No individual order queries or additional Firestore listeners.
+// First/Last Order uses a work-day window, not a calendar-day counter.
+// Asia/Dhaka: selected date 08:00 AM through next date 02:00 AM inclusive.
+// Only the time display uses this window; existing totals remain unchanged.
+const getStaffTimeWindow = (date) => ({
+  from: new Date(`${date}T08:00:00+06:00`).toISOString(),
+  through: new Date(`${shiftDate(date, 1)}T02:00:00+06:00`).toISOString(),
+});
+
+const getStaffTimeKey = (name) =>
+  encodeURIComponent(String(name || "admin").trim().toLowerCase());
+
+// Calculate exact earliest/latest order from the original created_at field.
+const collectStaffWorkTimes = (documents, window) => {
+  const result = Object.create(null);
+  const from = Date.parse(window.from);
+  const through = Date.parse(window.through);
+  documents.forEach((doc) => {
+    const order = doc.data() || {};
+    const raw = order.created_at;
+    if (raw == null || raw === "") return;
+    const ms = typeof raw?.toDate === "function"
+      ? raw.toDate().getTime()
+      : new Date(raw).getTime();
+    if (!Number.isFinite(ms) || ms < from || ms > through) return;
+    const key = getStaffTimeKey(order.created_user);
+    const previous = result[key];
+    result[key] = {
+      firstOrderAt: previous ? Math.min(previous.firstOrderAt, ms) : ms,
+      lastOrderAt: previous ? Math.max(previous.lastOrderAt, ms) : ms,
+    };
+  });
+  return result;
+};
+
 const formatOrderTime = (value) => {
   if (value == null || value === "") return "—";
   const date = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
@@ -165,8 +197,8 @@ const formatOrderTime = (value) => {
   }).format(date);
 };
 
-function StaffOrderTime({ firstOrderAt, lastOrderAt, orderTimesReady }) {
-  const incomplete = orderTimesReady === false || !firstOrderAt || !lastOrderAt;
+function StaffOrderTime({ firstOrderAt, lastOrderAt, orderTimesReady, orderTimesError }) {
+  const incomplete = orderTimesReady === false || Boolean(orderTimesError) || firstOrderAt == null || lastOrderAt == null;
   const first = incomplete ? "—" : formatOrderTime(firstOrderAt);
   const last = incomplete ? "—" : formatOrderTime(lastOrderAt);
 
@@ -186,7 +218,13 @@ function StaffOrderTime({ firstOrderAt, lastOrderAt, orderTimesReady }) {
         </div>
       </div>
       {incomplete && (
-        <p className="mt-1 text-[10px] text-gray-500">Order times not synced yet.</p>
+        <p className="mt-1 text-[10px] text-gray-500">
+          {orderTimesError
+            ? "Unable to load order times."
+            : orderTimesReady === false
+              ? "Loading order times..."
+              : "No orders in this work-day window."}
+        </p>
       )}
     </div>
   );
@@ -852,6 +890,55 @@ export default function OrderSourceCounter() {
   const reportKey = `${viewMode}|${start}|${end}`;
   const [loadedKey, setLoadedKey] = useState("");
   const [minimumLoadingDone, setMinimumLoadingDone] = useState(false);
+  const [staffWorkTimes, setStaffWorkTimes] = useState({
+    key: "", ready: false, error: "", values: {},
+  });
+
+  // The original orderSummary listener is unchanged. Subscribe only to
+  // the selected single day's raw orders for exact First/Last Order times.
+  // No full-collection scan, no writes, no listener for multi-day reports.
+  useEffect(() => {
+    if (!showStaffTimes || !start) return;
+    let active = true;
+    let unsubscribe;
+    const window = getStaffTimeWindow(start);
+    setStaffWorkTimes({ key: reportKey, ready: false, error: "", values: {} });
+
+    const onTimesError = (err) => {
+      if (!active) return;
+      console.error("Staff order time listener failed:", err);
+      setStaffWorkTimes({
+        key: reportKey, ready: true,
+        error: err?.message || "Order times could not be loaded.",
+        values: {},
+      });
+    };
+
+    try {
+      // ordersGur.created_at uses an ISO UTC string, as in the existing PDF query.
+      unsubscribe = db.collection(SHIFT_PDF_ORDER_COLLECTION)
+        .where("created_at", ">=", window.from)
+        .where("created_at", "<=", window.through)
+        .orderBy("created_at", "asc")
+        .onSnapshot(
+          (snapshot) => {
+            if (!active) return;
+            setStaffWorkTimes({
+              key: reportKey, ready: true, error: "",
+              values: collectStaffWorkTimes(snapshot.docs, window),
+            });
+          },
+          onTimesError,
+        );
+    } catch (err) {
+      onTimesError(err);
+    }
+
+    return () => {
+      active = false;
+      if (typeof unsubscribe === "function") unsubscribe();
+    };
+  }, [reportKey, showStaffTimes, start]);
 
   useEffect(() => {
     let active = true;
@@ -940,19 +1027,26 @@ export default function OrderSourceCounter() {
     const staff = currentSummary?.staff || {};
 
     return Object.entries(staff)
-      .map(([key, value]) => ({
-        key,
-        name: value.name || "Unknown Staff",
-        orders: Number(value.orders || 0),
-        kg: Number(value.kg || 0),
-        amount: Number(value.amount || 0),
-        sources: value.sources || {},
-        firstOrderAt: value.firstOrderAt || null,
-        lastOrderAt: value.lastOrderAt || null,
-        orderTimesReady: value.orderTimesReady,
-      }))
+      .map(([key, value]) => {
+        const isCurrent = staffWorkTimes.key === reportKey;
+        const time = showStaffTimes && isCurrent
+          ? staffWorkTimes.values[key] || staffWorkTimes.values[getStaffTimeKey(value.name)]
+          : null;
+        return {
+          key,
+          name: value.name || "Unknown Staff",
+          orders: Number(value.orders || 0),
+          kg: Number(value.kg || 0),
+          amount: Number(value.amount || 0),
+          sources: value.sources || {},
+          firstOrderAt: time?.firstOrderAt ?? null,
+          lastOrderAt: time?.lastOrderAt ?? null,
+          orderTimesReady: isCurrent && staffWorkTimes.ready,
+          orderTimesError: isCurrent ? staffWorkTimes.error : "",
+        };
+      })
       .sort((a, b) => b.orders - a.orders);
-  }, [currentSummary]);
+  }, [currentSummary, staffWorkTimes, reportKey, showStaffTimes]);
   const staffTotalOrders = staffRows.reduce(
     (sum, staff) => sum + staff.orders,
     0,
@@ -1716,6 +1810,7 @@ export default function OrderSourceCounter() {
                         firstOrderAt={staff.firstOrderAt}
                         lastOrderAt={staff.lastOrderAt}
                         orderTimesReady={staff.orderTimesReady}
+                        orderTimesError={staff.orderTimesError}
                       />
                     )}
 
