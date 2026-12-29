@@ -182,7 +182,10 @@ function generateBulkPrintStickers(invoiceArray) {
     const hiddenCount =
       bodyRows.length - renderedBody.length;
 
-    const title = process.env.APP_TITLE_02 || "";
+    const title =
+      item?.fulfillment?.courier === "Pathao Khejur Bari"
+        ? "Rajshahir Khejur Bari"
+        : process.env.APP_TITLE_02 || "";
     const address = process.env.SENDER_ADDRESS_02 || "";
     const hotline = process.env.SENDER_HOTLINE_02 || "";
 
